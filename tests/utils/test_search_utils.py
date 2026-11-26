@@ -995,6 +995,8 @@ def test_invalid_order_by_search_registered_models(order_by, error_message):
         (None, 2, [0, 1], {"offset": 2}),
         (None, 3, [0, 1, 2], None),
         (None, 5, [0, 1, 2], None),
+        (None, 0, [], {"offset": 0}),
+        ({"offset": 0}, 1, [0], {"offset": 1}),
         ({"offset": 1}, 1, [1], {"offset": 2}),
         ({"offset": 1}, 2, [1, 2], None),
         ({"offset": 1}, 3, [1, 2], None),
@@ -1061,11 +1063,21 @@ def test_pagination(page_token, max_results, matching_runs, expected_next_page_t
         decoded_next_page_token = json.loads(base64.b64decode(next_page_token))
     assert decoded_next_page_token == expected_next_page_token
 
+    if expected_next_page_token is not None:
+        assert (
+            SearchUtils.parse_start_offset_from_page_token(next_page_token)
+            == expected_next_page_token["offset"]
+        )
+
 
 @pytest.mark.parametrize(
     ("page_token", "error_message"),
     [
         (base64.b64encode(json.dumps({}).encode("utf-8")), "Invalid page token"),
+        (base64.b64encode(json.dumps({"offset": None}).encode("utf-8")), "Invalid page token"),
+        (base64.b64encode(json.dumps({"offset": ""}).encode("utf-8")), "Invalid page token"),
+        (base64.b64encode(json.dumps({"offset": []}).encode("utf-8")), "Invalid page token"),
+        (base64.b64encode(json.dumps({"offset": False}).encode("utf-8")), "Invalid page token"),
         (base64.b64encode(json.dumps({"offset": "a"}).encode("utf-8")), "Invalid page token"),
         (base64.b64encode(json.dumps({"offsoot": 7}).encode("utf-8")), "Invalid page token"),
         (base64.b64encode(b"not json"), "Invalid page token"),
